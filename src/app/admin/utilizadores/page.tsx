@@ -2,6 +2,7 @@ import { prisma } from "@/lib/prisma";
 import { Badge, Card, EmptyState, PageHeader } from "@/components/ui";
 import { ROLE_LABELS } from "@/lib/constants";
 import { formatDate } from "@/lib/format";
+import { SendReportButton } from "./send-report-button";
 
 export default async function UsersPage() {
   const users = await prisma.user.findMany({
@@ -32,6 +33,7 @@ export default async function UsersPage() {
                 <th className="px-4 py-3">Estado</th>
                 <th className="px-4 py-3">Pedidos</th>
                 <th className="px-4 py-3">Registo</th>
+                <th className="px-4 py-3 text-right">Relatório</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -53,6 +55,13 @@ export default async function UsersPage() {
                     </td>
                     <td className="px-4 py-3 text-slate-600">{u._count.requests}</td>
                     <td className="px-4 py-3 text-slate-500">{formatDate(u.createdAt)}</td>
+                    <td className="px-4 py-3 text-right">
+                      {u.role === "CANDIDATE" ? (
+                        <SendReportButton userId={u.id} />
+                      ) : (
+                        <span className="text-xs text-slate-400">—</span>
+                      )}
+                    </td>
                   </tr>
                 );
               })}

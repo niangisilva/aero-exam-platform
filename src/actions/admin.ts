@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/auth";
 import type {
   Difficulty,
+  MaterialType,
   OptionKey,
   PackageTier,
   PackageType,
@@ -125,6 +126,8 @@ export async function createQuestion(formData: FormData) {
   const disciplineId = str(formData, "disciplineId");
   const correctOption = str(formData, "correctOption") as OptionKey;
   if (!statement || !disciplineId || !correctOption) return;
+  const materialIds = formData.getAll("materialIds").map(String).filter(Boolean);
+  const requiresMaterial = formData.get("requiresMaterial") === "on";
   await prisma.question.create({
     data: {
       statement,
@@ -132,11 +135,15 @@ export async function createQuestion(formData: FormData) {
       correctOption,
       difficulty: (str(formData, "difficulty") || "MEDIUM") as Difficulty,
       explanation: optionalStr(formData, "explanation"),
-      requiresMaterial: formData.get("requiresMaterial") === "on",
+      requiresMaterial,
       optionAText: optionalStr(formData, "optionAText"),
       optionBText: optionalStr(formData, "optionBText"),
       optionCText: optionalStr(formData, "optionCText"),
       optionDText: optionalStr(formData, "optionDText"),
+      materials:
+        requiresMaterial && materialIds.length > 0
+          ? { connect: materialIds.map((id) => ({ id })) }
+          : undefined,
     },
   });
   revalidatePath("/admin/questoes");
@@ -147,6 +154,50 @@ export async function deleteQuestion(formData: FormData) {
   const id = str(formData, "id");
   if (!id) return;
   await prisma.question.delete({ where: { id } });
+  revalidatePath("/admin/questoes");
+}
+
+// Define (substitui) os materiais permitidos associados a uma questão.
+export async function setQuestionMaterials(formData: FormData) {
+  await requireAdmin();
+  const questionId = str(formData, "questionId");
+  if (!questionId) return;
+  const materialIds = formData.getAll("materialIds").map(String).filter(Boolean);
+  await prisma.question.update({
+    where: { id: questionId },
+    data: {
+      requiresMaterial: materialIds.length > 0,
+      materials: { set: materialIds.map((id) => ({ id })) },
+    },
+  });
+  revalidatePath("/admin/questoes");
+}
+
+// --- Materiais permitidos ---
+
+export async function createMaterial(formData: FormData) {
+  await requireAdmin();
+  const title = str(formData, "title");
+  const url = str(formData, "url");
+  if (!title || !url) return;
+  await prisma.material.create({
+    data: {
+      title,
+      url,
+      type: (str(formData, "type") || "DOCUMENT") as MaterialType,
+      description: optionalStr(formData, "description"),
+    },
+  });
+  revalidatePath("/admin/materiais");
+  revalidatePath("/admin/questoes");
+}
+
+export async function deleteMaterial(formData: FormData) {
+  await requireAdmin();
+  const id = str(formData, "id");
+  if (!id) return;
+  await prisma.material.delete({ where: { id } });
+  revalidatePath("/admin/materiais");
   revalidatePath("/admin/questoes");
 }
 

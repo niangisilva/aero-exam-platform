@@ -309,6 +309,9 @@ model Access {
   startDate DateTime @default(now())
   endDate   DateTime
 
+  // Relatório consolidado de fim de plano (enviado uma única vez por email).
+  reportSentAt DateTime?
+
   userId String
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 

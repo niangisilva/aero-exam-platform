@@ -9,6 +9,7 @@ const navItems = [
   { href: "/admin/modulos", label: "Módulos" },
   { href: "/admin/disciplinas", label: "Disciplinas" },
   { href: "/admin/questoes", label: "Questões" },
+  { href: "/admin/materiais", label: "Materiais" },
   { href: "/admin/pacotes", label: "Pacotes" },
   { href: "/admin/pedidos", label: "Pedidos" },
   { href: "/admin/utilizadores", label: "Utilizadores" },

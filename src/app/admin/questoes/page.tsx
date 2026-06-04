@@ -1,5 +1,9 @@
 import { prisma } from "@/lib/prisma";
-import { createQuestion, deleteQuestion } from "@/actions/admin";
+import {
+  createQuestion,
+  deleteQuestion,
+  setQuestionMaterials,
+} from "@/actions/admin";
 import {
   Badge,
   Button,
@@ -12,7 +16,11 @@ import {
   Textarea,
 } from "@/components/ui";
 import { SubmitButton } from "@/components/submit-button";
-import { DIFFICULTY_LABELS, OPTION_KEYS } from "@/lib/constants";
+import {
+  DIFFICULTY_LABELS,
+  MATERIAL_TYPE_LABELS,
+  OPTION_KEYS,
+} from "@/lib/constants";
 
 const difficultyColor: Record<string, "green" | "amber" | "red"> = {
   EASY: "green",
@@ -21,16 +29,17 @@ const difficultyColor: Record<string, "green" | "amber" | "red"> = {
 };
 
 export default async function QuestionsPage() {
-  const [disciplines, questions] = await Promise.all([
+  const [disciplines, questions, materials] = await Promise.all([
     prisma.discipline.findMany({
       include: { module: { include: { license: true } } },
       orderBy: { name: "asc" },
     }),
     prisma.question.findMany({
-      include: { discipline: true },
+      include: { discipline: true, materials: { select: { id: true } } },
       orderBy: { createdAt: "desc" },
       take: 50,
     }),
+    prisma.material.findMany({ orderBy: { title: "asc" } }),
   ]);
 
   return (
@@ -102,6 +111,25 @@ export default async function QuestionsPage() {
               </div>
             </div>
 
+            {materials.length > 0 && (
+              <div>
+                <Label htmlFor="materialIds">
+                  Materiais permitidos (Ctrl/Cmd para seleccionar vários)
+                </Label>
+                <Select id="materialIds" name="materialIds" multiple size={3}>
+                  {materials.map((m) => (
+                    <option key={m.id} value={m.id}>
+                      {m.title} · {MATERIAL_TYPE_LABELS[m.type] ?? m.type}
+                    </option>
+                  ))}
+                </Select>
+                <p className="mt-1 text-xs text-slate-400">
+                  Só são associados se &quot;Requer material permitido&quot;
+                  estiver marcado.
+                </p>
+              </div>
+            )}
+
             <div>
               <Label htmlFor="explanation">Explicação (opcional)</Label>
               <Textarea id="explanation" name="explanation" rows={2} />
@@ -116,30 +144,68 @@ export default async function QuestionsPage() {
         <EmptyState>Ainda não há questões.</EmptyState>
       ) : (
         <Card className="divide-y divide-slate-100">
-          {questions.map((q) => (
-            <div key={q.id} className="flex items-start justify-between gap-4 p-4">
-              <div className="min-w-0">
-                <p className="truncate text-sm font-medium text-slate-900">
-                  {q.statement}
-                </p>
-                <div className="mt-1 flex flex-wrap items-center gap-2">
-                  <Badge color="violet">{q.discipline.name}</Badge>
-                  <Badge color={difficultyColor[q.difficulty]}>
-                    {DIFFICULTY_LABELS[q.difficulty]}
-                  </Badge>
-                  <span className="text-xs text-slate-500">
-                    Resposta: {q.correctOption}
-                  </span>
+          {questions.map((q) => {
+            return (
+              <div key={q.id} className="p-4">
+                <div className="flex items-start justify-between gap-4">
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-medium text-slate-900">
+                      {q.statement}
+                    </p>
+                    <div className="mt-1 flex flex-wrap items-center gap-2">
+                      <Badge color="violet">{q.discipline.name}</Badge>
+                      <Badge color={difficultyColor[q.difficulty]}>
+                        {DIFFICULTY_LABELS[q.difficulty]}
+                      </Badge>
+                      <span className="text-xs text-slate-500">
+                        Resposta: {q.correctOption}
+                      </span>
+                      {q.requiresMaterial && (
+                        <Badge color="amber">
+                          {q.materials.length} material(is)
+                        </Badge>
+                      )}
+                    </div>
+                  </div>
+                  <form action={deleteQuestion}>
+                    <input type="hidden" name="id" value={q.id} />
+                    <Button type="submit" variant="danger">
+                      Remover
+                    </Button>
+                  </form>
                 </div>
+
+                {materials.length > 0 && (
+                  <details className="mt-3">
+                    <summary className="cursor-pointer text-xs font-medium text-sky-700">
+                      Gerir materiais permitidos
+                    </summary>
+                    <form
+                      action={setQuestionMaterials}
+                      className="mt-2 flex flex-wrap items-end gap-3"
+                    >
+                      <input type="hidden" name="questionId" value={q.id} />
+                      <div className="min-w-[240px] flex-1">
+                        <Select
+                          name="materialIds"
+                          multiple
+                          size={3}
+                          defaultValue={q.materials.map((m) => m.id)}
+                        >
+                          {materials.map((m) => (
+                            <option key={m.id} value={m.id}>
+                              {m.title} · {MATERIAL_TYPE_LABELS[m.type] ?? m.type}
+                            </option>
+                          ))}
+                        </Select>
+                      </div>
+                      <SubmitButton variant="secondary">Guardar</SubmitButton>
+                    </form>
+                  </details>
+                )}
               </div>
-              <form action={deleteQuestion}>
-                <input type="hidden" name="id" value={q.id} />
-                <Button type="submit" variant="danger">
-                  Remover
-                </Button>
-              </form>
-            </div>
-          ))}
+            );
+          })}
         </Card>
       )}
     </>

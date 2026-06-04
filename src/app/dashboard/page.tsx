@@ -106,9 +106,17 @@ export default async function DashboardPage() {
 
       {/* Histórico de simulações */}
       <section>
-        <h2 className="mb-3 text-lg font-semibold text-slate-900">
-          Histórico de simulações
-        </h2>
+        <div className="mb-3 flex items-center justify-between">
+          <h2 className="text-lg font-semibold text-slate-900">
+            Histórico de simulações
+          </h2>
+          <Link
+            href="/dashboard/historico"
+            className="text-sm text-sky-600 hover:underline"
+          >
+            Histórico e analytics
+          </Link>
+        </div>
         {simulations.length === 0 ? (
           <EmptyState>
             Ainda não realizou simulações.{" "}

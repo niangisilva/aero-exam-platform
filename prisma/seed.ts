@@ -177,6 +177,31 @@ async function main() {
     });
   }
 
+  // Materiais permitidos (Fase 3) e associação a uma questão de navegação.
+  const carta =
+    (await prisma.material.findFirst({ where: { title: "Carta VFR — Angola" } })) ??
+    (await prisma.material.create({
+      data: {
+        title: "Carta VFR — Angola",
+        type: "CHART",
+        url: "https://example.com/cartas/vfr-angola.pdf",
+        description: "Carta de navegação visual para uso durante a simulação.",
+      },
+    }));
+
+  const navQuestion = await prisma.question.findFirst({
+    where: { discipline: { name: "Navegação Aérea" } },
+  });
+  if (navQuestion) {
+    await prisma.question.update({
+      where: { id: navQuestion.id },
+      data: {
+        requiresMaterial: true,
+        materials: { connect: { id: carta.id } },
+      },
+    });
+  }
+
   // Pacotes
   const existingComplete = await prisma.package.findFirst({
     where: { licenseId: ppl.id, name: "PPL Completo — Premium" },
